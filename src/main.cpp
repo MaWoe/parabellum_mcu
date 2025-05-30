@@ -88,8 +88,8 @@ void loop() {
     while (playingFile && audio.availableForWrite() > 512) {
     int len = playingFile.read(fileBuffer, 512);
     audio.write(fileBuffer, len);
-    if (len != 512) {
-      playingFile.seek(0, SeekSet); // End of file reached
+    if (len == 0) {
+      playingFile.seek(0, SeekSet); // Loop the audio file
     }
   }
 }
