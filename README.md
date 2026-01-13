@@ -9,5 +9,5 @@ Die ultimative Türglocke.
 ## Bauen
 
 1. Dateisystem flashen:
-   * PlatformIO &rarr; Project tasks &rarr; ESP32... &rarr; Platform &rarr; Upload Filesystem Image
+   * PlatformIO → Project tasks → ESP32... → Platform → Upload Filesystem Image
 2. Wie gewohnt bauen und flashen
