@@ -6,7 +6,7 @@
 #include <Audio.h>
 
 constexpr uint32_t LOOP_TASK_STACK_SIZE = 16384; // Stack size for the loop task
-constexpr auto filePath = "/funny_voice.mp3";    // Path to the audio file
+constexpr auto filePath = "/bell.mp3";    // Path to the audio file
 
 SET_LOOP_TASK_STACK_SIZE(LOOP_TASK_STACK_SIZE); // Set the stack size for the loop task
 
