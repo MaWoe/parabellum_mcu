@@ -6,14 +6,12 @@
 #include <Audio.h>
 
 constexpr uint32_t LOOP_TASK_STACK_SIZE = 16384; // Stack size for the loop task
-constexpr char* filePath = "/bell.mp3"; // Path to the audio file
+constexpr auto filePath = "/funny_voice.mp3";    // Path to the audio file
 
 SET_LOOP_TASK_STACK_SIZE(LOOP_TASK_STACK_SIZE); // Set the stack size for the loop task
 
-
 fs::FS *fileSystem;
 Audio audio;
-
 
 bool doInitializeFS(fs::SPIFFSFS &fs)
 {
@@ -64,7 +62,6 @@ void fail()
     }
 }
 
-
 void setup()
 {
     Serial.begin(115200);
@@ -82,18 +79,18 @@ void setup()
 
     Serial.println("starting audio playback");
     audio.setPinout(36, 35, 37); // BCLK, LRC, DOUT
-    audio.setVolume(21); // Set volume (0-21)
+    audio.setVolume(21);         // Set volume (0-21)
     audio.connecttoFS(*fileSystem, filePath);
 }
 
 // main loop
 void loop()
 {
-  audio.loop();
+    audio.loop();
 
-  if(!audio.isRunning())
-  {
-    // loop audio
-    audio.connecttoFS(*fileSystem, filePath);
-  }
+    if (!audio.isRunning())
+    {
+        // loop audio
+        audio.connecttoFS(*fileSystem, filePath);
+    }
 }
