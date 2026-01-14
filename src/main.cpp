@@ -6,7 +6,8 @@
 #include <Audio.h>
 
 constexpr uint32_t LOOP_TASK_STACK_SIZE = 16384; // Stack size for the loop task
-constexpr auto filePath = "/bell.mp3";    // Path to the audio file
+constexpr auto filePath = "/soft_bell.mp3";    // Path to the audio file
+constexpr int TRIGGER_PIN = 2;             // GPIO pin to trigger audio playback
 
 SET_LOOP_TASK_STACK_SIZE(LOOP_TASK_STACK_SIZE); // Set the stack size for the loop task
 
@@ -77,20 +78,28 @@ void setup()
         fail();
     }
 
-    Serial.println("starting audio playback");
+    // Setup trigger pin with internal pulldown
+    pinMode(TRIGGER_PIN, INPUT_PULLDOWN);
+    Serial.printf("Trigger pin %d configured\n", TRIGGER_PIN);
+
+    Serial.println("Audio system initialized - waiting for trigger");
     audio.setPinout(36, 35, 37); // BCLK, LRC, DOUT
-    audio.setVolume(21);         // Set volume (0-21)
-    audio.connecttoFS(*fileSystem, filePath);
+    audio.setVolume(6);         // Set volume (0-21)
 }
+
 
 // main loop
 void loop()
 {
+    if (digitalRead(TRIGGER_PIN) == HIGH) {
+        Serial.println("Trigger pressed");
+    }
     audio.loop();
 
-    if (!audio.isRunning())
+    // Check if audio finished and trigger pin is HIGH to start new playback
+    if (!audio.isRunning() && digitalRead(TRIGGER_PIN) == HIGH)
     {
-        // loop audio
+        Serial.println("Trigger detected - starting audio playback");
         audio.connecttoFS(*fileSystem, filePath);
     }
 }
