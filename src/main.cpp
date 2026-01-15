@@ -91,15 +91,22 @@ void setup()
 // main loop
 void loop()
 {
-    if (digitalRead(TRIGGER_PIN) == HIGH) {
-        Serial.println("Trigger pressed");
-    }
+    static bool wasTriggered = false;
+    bool isTriggered = digitalRead(TRIGGER_PIN) == HIGH;
     audio.loop();
 
-    // Check if audio finished and trigger pin is HIGH to start new playback
-    if (!audio.isRunning() && digitalRead(TRIGGER_PIN) == HIGH)
-    {
-        Serial.println("Trigger detected - starting audio playback");
-        audio.connecttoFS(*fileSystem, filePath);
+    // Instantly restart playback if triggered while playing
+    if (audio.isRunning()) {
+        if (isTriggered && !wasTriggered) {
+            Serial.println("Trigger re-pressed during playback - restarting audio");
+            audio.connecttoFS(*fileSystem, filePath);
+        }
+    } else {
+        // If not playing, start playback on trigger
+        if (isTriggered) {
+            Serial.println("Trigger detected - starting audio playback");
+            audio.connecttoFS(*fileSystem, filePath);
+        }
     }
+    wasTriggered = isTriggered;
 }

@@ -16,3 +16,8 @@ Die ultimative Türglocke.
 
 * http://wiki.fluidnc.com/en/hardware/ESP32-S3_Pin_Reference
 * https://randomnerdtutorials.com/esp32-vs-code-platformio-spiffs/
+* https://help.unexpectedmaker.com/index.php/knowledge-base/using-your-board-with-arduino/
+* https://www.mikrocontroller.net/topic/330135
+  * Gleichrichter / Relais für Klingelsignal
+* https://devxplained.eu/de/blog/einweggleichrichter
+  * Einweggleichrichter
