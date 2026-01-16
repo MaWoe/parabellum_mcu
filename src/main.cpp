@@ -6,8 +6,10 @@
 #include <Audio.h>
 
 constexpr uint32_t LOOP_TASK_STACK_SIZE = 16384; // Stack size for the loop task
-constexpr auto filePath = "/soft_bell.mp3";    // Path to the audio file
+constexpr auto HEARTBEAT_FILE = "/heartbeat.mp3";
+constexpr auto SOFT_BELL_FILE = "/soft_bell.mp3";
 constexpr int TRIGGER_PIN = 2;             // GPIO pin to trigger audio playback
+const unsigned long HEARTBEAT_INTERVAL = 1UL * 60UL * 1000UL; // 5 minutes in ms
 
 SET_LOOP_TASK_STACK_SIZE(LOOP_TASK_STACK_SIZE); // Set the stack size for the loop task
 
@@ -84,7 +86,7 @@ void setup()
 
     Serial.println("Audio system initialized - waiting for trigger");
     audio.setPinout(36, 35, 37); // BCLK, LRC, DOUT
-    audio.setVolume(6);         // Set volume (0-21)
+    audio.setVolume(10);         // Set volume (0-21)
 }
 
 
@@ -92,21 +94,48 @@ void setup()
 void loop()
 {
     static bool wasTriggered = false;
+    static unsigned long lastHeartbeat = 0;
     bool isTriggered = digitalRead(TRIGGER_PIN) == HIGH;
+
+    // Log wasTriggered and lastHeartbeat every second
+    static unsigned long lastLogTime = 0;
+    unsigned long now = millis();
+    if (now - lastLogTime >= 1000) {
+        Serial.print("wasTriggered: ");
+        Serial.print(wasTriggered);
+        Serial.print(", isTriggered: ");
+        Serial.print(isTriggered);
+        Serial.print(", lastHeartbeat: ");
+        Serial.println(lastHeartbeat);
+        lastLogTime = now;
+    }
+
     audio.loop();
 
     // Instantly restart playback if triggered while playing
     if (audio.isRunning()) {
         if (isTriggered && !wasTriggered) {
             Serial.println("Trigger re-pressed during playback - restarting audio");
-            audio.connecttoFS(*fileSystem, filePath);
+            audio.connecttoFS(*fileSystem, SOFT_BELL_FILE);
+
         }
     } else {
         // If not playing, start playback on trigger
         if (isTriggered) {
             Serial.println("Trigger detected - starting audio playback");
-            audio.connecttoFS(*fileSystem, filePath);
+            audio.connecttoFS(*fileSystem, SOFT_BELL_FILE);
         }
     }
+
+    // Play heartbeat.mp3 every X minutes if nothing else is playing
+    if (!audio.isRunning()) {
+        unsigned long now = millis();
+        if (now - lastHeartbeat >= HEARTBEAT_INTERVAL || lastHeartbeat == 0) {
+            Serial.println("Playing heartbeat.mp3");
+            audio.connecttoFS(*fileSystem, HEARTBEAT_FILE);
+            lastHeartbeat = now;
+        }
+    }
+
     wasTriggered = isTriggered;
 }
