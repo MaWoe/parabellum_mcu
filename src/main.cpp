@@ -6,10 +6,10 @@
 #include <Audio.h>
 
 constexpr uint32_t LOOP_TASK_STACK_SIZE = 16384; // Stack size for the loop task
-constexpr auto HEARTBEAT_FILE = "/heartbeat.mp3";
-constexpr auto SOFT_BELL_FILE = "/soft_bell.mp3";
+constexpr auto HEARTBEAT_FILE = "/heartbeat_silent.mp3";
+constexpr auto SOFT_BELL_FILE = "/soft_bell_short.mp3";
 constexpr int TRIGGER_PIN = 2;             // GPIO pin to trigger audio playback
-const unsigned long HEARTBEAT_INTERVAL = 1UL * 60UL * 1000UL; // 5 minutes in ms
+const unsigned long HEARTBEAT_INTERVAL = 10UL * 60UL * 1000UL; // 10 minutes in ms
 
 SET_LOOP_TASK_STACK_SIZE(LOOP_TASK_STACK_SIZE); // Set the stack size for the loop task
 
