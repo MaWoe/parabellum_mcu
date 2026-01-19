@@ -21,3 +21,7 @@ Die ultimative Türglocke.
   * Gleichrichter / Relais für Klingelsignal
 * https://devxplained.eu/de/blog/einweggleichrichter
   * Einweggleichrichter
+* https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/system/ota.html
+  * ESP32 OTA
+* https://docs.platformio.org/en/latest/platforms/espressif32.html#over-the-air-ota-update
+  * Arduino OTA

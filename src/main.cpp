@@ -1,5 +1,9 @@
 #include <Arduino.h>
 
+#include <WiFi.h>
+#include <ArduinoOTA.h>
+#include "wifi_credentials.h"
+
 #include <FS.h>
 #include <SPIFFS.h>
 #include <SD.h>
@@ -73,6 +77,35 @@ void setup()
         delay(100); // Wait for serial to be ready
     }
 
+    // WiFi setup (replace with your SSID/PASSWORD)
+    WiFi.mode(WIFI_STA);
+    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    Serial.print("Connecting to WiFi");
+    while (WiFi.status() != WL_CONNECTED) {
+        delay(500);
+        Serial.print(".");
+    }
+    Serial.println("\nWiFi connected. IP address: ");
+    Serial.println(WiFi.localIP());
+
+    // OTA setup
+    ArduinoOTA.setHostname("parabellum-mcu");
+    ArduinoOTA.onStart([]() {
+        Serial.println("Start updating via OTA...");
+    });
+    ArduinoOTA.onEnd([]() {
+        Serial.println("\nOTA Update Complete");
+    });
+    ArduinoOTA.onError([](ota_error_t error) {
+        Serial.printf("OTA Error[%u]: ", error);
+        if (error == OTA_AUTH_ERROR) Serial.println("Auth Failed");
+        else if (error == OTA_BEGIN_ERROR) Serial.println("Begin Failed");
+        else if (error == OTA_CONNECT_ERROR) Serial.println("Connect Failed");
+        else if (error == OTA_RECEIVE_ERROR) Serial.println("Receive Failed");
+        else if (error == OTA_END_ERROR) Serial.println("End Failed");
+    });
+    ArduinoOTA.begin();
+
     // Initialize SPIFFS
     if (!doInitializeFS(SPIFFS))
     {
@@ -93,6 +126,8 @@ void setup()
 // main loop
 void loop()
 {
+    ArduinoOTA.handle();
+
     static bool wasTriggered = false;
     static unsigned long lastHeartbeat = 0;
     bool isTriggered = digitalRead(TRIGGER_PIN) == HIGH;
