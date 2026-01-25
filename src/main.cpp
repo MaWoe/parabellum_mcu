@@ -8,6 +8,7 @@
 #include <SPIFFS.h>
 #include <SD.h>
 #include <Audio.h>
+#include <WiFiUdp.h>
 
 constexpr uint32_t LOOP_TASK_STACK_SIZE = 16384; // Stack size for the loop task
 constexpr auto HEARTBEAT_FILE = "/heartbeat_silent.mp3";
@@ -19,6 +20,21 @@ SET_LOOP_TASK_STACK_SIZE(LOOP_TASK_STACK_SIZE); // Set the stack size for the lo
 
 fs::FS *fileSystem;
 Audio audio;
+
+// Sends a UDP packet with payload "GRZFML" to vocabula.de:41234
+void sendUdpPacket() {
+    static WiFiUDP udp;
+    const char* host = "vocabula.de";
+    const uint16_t port = 41234;
+    const char* payload = "GRZFML";
+    IPAddress remoteIP;
+    if (WiFi.hostByName(host, remoteIP)) {
+        Serial.println("Sending UDP packet to " + String(host) + " (" + remoteIP.toString() + "):" + String(port));
+        udp.beginPacket(remoteIP, port);
+        udp.write((const uint8_t*)payload, strlen(payload));
+        udp.endPacket();
+    }
+}
 
 bool doInitializeFS(fs::SPIFFSFS &fs)
 {
@@ -146,9 +162,10 @@ void loop()
     }
 
     audio.loop();
-
-    // Instantly restart playback if triggered while playing
+    
     if (audio.isRunning()) {
+        // Instantly restart playback if the trigger
+        // was not pressed last loop, but is pressed now, and audio is playing.
         if (isTriggered && !wasTriggered) {
             Serial.println("Trigger re-pressed during playback - restarting audio");
             audio.connecttoFS(*fileSystem, SOFT_BELL_FILE);
@@ -159,6 +176,7 @@ void loop()
         if (isTriggered) {
             Serial.println("Trigger detected - starting audio playback");
             audio.connecttoFS(*fileSystem, SOFT_BELL_FILE);
+            sendUdpPacket();
         }
     }
 
