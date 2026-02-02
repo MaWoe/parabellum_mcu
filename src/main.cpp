@@ -87,8 +87,9 @@ void fail()
 
 void setup()
 {
+    int serialConnectionTryCount = 10;
     Serial.begin(115200);
-    while (!Serial)
+    while (!Serial && serialConnectionTryCount-- > 0)
     {
         delay(100); // Wait for serial to be ready
     }
