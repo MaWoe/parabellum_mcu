@@ -15,6 +15,7 @@ constexpr auto HEARTBEAT_FILE = "/heartbeat_silent.mp3";
 constexpr auto SOFT_BELL_FILE = "/soft_bell_short.mp3";
 constexpr int TRIGGER_PIN = 2;             // GPIO pin to trigger audio playback
 const unsigned long HEARTBEAT_INTERVAL = 10UL * 60UL * 1000UL; // 10 minutes in ms
+constexpr int TRIGGER_HIGH_LATENCY = 350; // ms to wait before considering the trigger as "high"
 
 SET_LOOP_TASK_STACK_SIZE(LOOP_TASK_STACK_SIZE); // Set the stack size for the loop task
 
@@ -147,11 +148,23 @@ void loop()
 
     static bool wasTriggered = false;
     static unsigned long lastHeartbeat = 0;
-    bool isTriggered = digitalRead(TRIGGER_PIN) == HIGH;
+    static unsigned long triggerHighStart = 0;
+    bool isTriggered = false;
+    int triggerState = digitalRead(TRIGGER_PIN);
+    unsigned long now = millis();
+    if (triggerState == HIGH) {
+        if (triggerHighStart == 0) {
+            triggerHighStart = now;
+        }
+        if (now - triggerHighStart >= TRIGGER_HIGH_LATENCY) {
+            isTriggered = true;
+        }
+    } else {
+        triggerHighStart = 0;
+    }
 
     // Log wasTriggered and lastHeartbeat every second
     static unsigned long lastLogTime = 0;
-    unsigned long now = millis();
     if (now - lastLogTime >= 1000) {
         Serial.print("wasTriggered: ");
         Serial.print(wasTriggered);
