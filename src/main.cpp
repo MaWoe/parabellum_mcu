@@ -12,7 +12,7 @@
 
 constexpr uint32_t LOOP_TASK_STACK_SIZE = 16384; // Stack size for the loop task
 constexpr auto HEARTBEAT_FILE = "/heartbeat_silent.mp3";
-constexpr auto SOFT_BELL_FILE = "/soft_bell_short.mp3";
+constexpr auto SOFT_BELL_FILE = "/star_wars.mp3";
 constexpr int TRIGGER_PIN = 2;             // GPIO pin to trigger audio playback
 const unsigned long HEARTBEAT_INTERVAL = 10UL * 60UL * 1000UL; // 10 minutes in ms
 constexpr int TRIGGER_HIGH_LATENCY = 350; // ms to wait before considering the trigger as "high"
