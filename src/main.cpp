@@ -13,6 +13,8 @@
 constexpr uint32_t LOOP_TASK_STACK_SIZE = 16384; // Stack size for the loop task
 constexpr auto HEARTBEAT_FILE = "/heartbeat_silent.mp3";
 constexpr auto SOFT_BELL_FILE = "/soft_bell_short.mp3";
+constexpr int HEARTBEAT_VOLUME = 10; // Volume for heartbeat playback
+constexpr int TRIGGER_VOLUME = 15;   // Volume for trigger playback
 constexpr int TRIGGER_PIN = 2;             // GPIO pin to trigger audio playback
 const unsigned long HEARTBEAT_INTERVAL = 10UL * 60UL * 1000UL; // 10 minutes in ms
 constexpr int TRIGGER_HIGH_LATENCY = 350; // ms to wait before considering the trigger as "high"
@@ -182,6 +184,7 @@ void loop()
         // was not pressed last loop, but is pressed now, and audio is playing.
         if (isTriggered && !wasTriggered) {
             Serial.println("Trigger re-pressed during playback - restarting audio");
+            audio.setVolume(TRIGGER_VOLUME);
             audio.connecttoFS(*fileSystem, SOFT_BELL_FILE);
 
         }
@@ -189,6 +192,7 @@ void loop()
         // If not playing, start playback on trigger
         if (isTriggered) {
             Serial.println("Trigger detected - starting audio playback");
+            audio.setVolume(TRIGGER_VOLUME);
             audio.connecttoFS(*fileSystem, SOFT_BELL_FILE);
             sendUdpPacket();
         }
@@ -199,6 +203,7 @@ void loop()
         unsigned long now = millis();
         if (now - lastHeartbeat >= HEARTBEAT_INTERVAL || lastHeartbeat == 0) {
             Serial.println("Playing heartbeat.mp3");
+            audio.setVolume(HEARTBEAT_VOLUME);
             audio.connecttoFS(*fileSystem, HEARTBEAT_FILE);
             lastHeartbeat = now;
         }
