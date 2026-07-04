@@ -17,7 +17,7 @@ constexpr int HEARTBEAT_VOLUME = 10; // Volume for heartbeat playback
 constexpr int TRIGGER_VOLUME = 15;   // Volume for trigger playback
 constexpr int TRIGGER_PIN = 2;             // GPIO pin to trigger audio playback
 const unsigned long HEARTBEAT_INTERVAL = 10UL * 60UL * 1000UL; // 10 minutes in ms
-constexpr int TRIGGER_HIGH_LATENCY = 350; // ms to wait before considering the trigger as "high"
+constexpr int TRIGGER_HIGH_LATENCY = 250; // ms to wait before considering the trigger as "high"
 
 SET_LOOP_TASK_STACK_SIZE(LOOP_TASK_STACK_SIZE); // Set the stack size for the loop task
 
