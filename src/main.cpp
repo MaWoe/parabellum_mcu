@@ -24,6 +24,12 @@ SET_LOOP_TASK_STACK_SIZE(LOOP_TASK_STACK_SIZE); // Set the stack size for the lo
 fs::FS *fileSystem;
 Audio audio;
 
+void playTriggerAudio()
+{
+    audio.setVolume(TRIGGER_VOLUME);
+    audio.connecttoFS(*fileSystem, SOFT_BELL_FILE);
+}
+
 // Sends a UDP packet with payload "GRZFML" to vocabula.de:41234
 void sendUdpPacket() {
     static WiFiUDP udp;
@@ -184,16 +190,14 @@ void loop()
         // was not pressed last loop, but is pressed now, and audio is playing.
         if (isTriggered && !wasTriggered) {
             Serial.println("Trigger re-pressed during playback - restarting audio");
-            audio.setVolume(TRIGGER_VOLUME);
-            audio.connecttoFS(*fileSystem, SOFT_BELL_FILE);
+            playTriggerAudio();
 
         }
     } else {
         // If not playing, start playback on trigger
         if (isTriggered) {
             Serial.println("Trigger detected - starting audio playback");
-            audio.setVolume(TRIGGER_VOLUME);
-            audio.connecttoFS(*fileSystem, SOFT_BELL_FILE);
+            playTriggerAudio();
             sendUdpPacket();
         }
     }
