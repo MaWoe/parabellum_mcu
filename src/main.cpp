@@ -27,10 +27,20 @@ fs::FS *fileSystem;
 Audio audio;
 static WiFiUDP logUdp;
 
+static IPAddress logIP;
+static bool logIPInitialized = false;
+
+/**
+ * On the log host use:
+ * nc -ulk 5514
+ */
 void netLog(const char *msg) {
     Serial.println(msg);
-    IPAddress logIP;
-    logIP.fromString(LOG_HOST);
+
+    if (!logIPInitialized) {
+        logIP.fromString(LOG_HOST);
+        logIPInitialized = true;
+    }
     logUdp.beginPacket(logIP, LOG_PORT);
     logUdp.write((const uint8_t *)msg, strlen(msg));
     logUdp.write((const uint8_t *)"\n", 1);
