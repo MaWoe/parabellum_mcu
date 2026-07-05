@@ -15,8 +15,8 @@ constexpr uint32_t LOOP_TASK_STACK_SIZE = 16384; // Stack size for the loop task
 constexpr auto LOG_HOST = "192.168.0.95"; // IP of your log receiver (run: nc -ulk 5514)
 constexpr uint16_t LOG_PORT = 5514;
 constexpr auto TIMEZONE_TZ = "CET-1CEST,M3.5.0/2,M10.5.0/3"; // Europe/Berlin (with DST)
-constexpr auto HEARTBEAT_FILE = "/heartbeat_silent.mp3";
-constexpr auto SOFT_BELL_FILE = "/soft_bell_short.mp3";
+constexpr auto HEARTBEAT_AUDIO_FILE = "/heartbeat_silent.mp3";
+constexpr auto TRIGGER_AUDIO_FILE = "/soft_bell_short.mp3";
 constexpr int HEARTBEAT_VOLUME = 10; // Volume for heartbeat playback
 constexpr int TRIGGER_VOLUME = 15;   // Volume for trigger playback
 constexpr int TRIGGER_PIN = 2;             // GPIO pin to trigger audio playback
@@ -78,7 +78,7 @@ void netLogf(const char *fmt, ...) {
 void playTriggerAudio()
 {
     audio.setVolume(TRIGGER_VOLUME);
-    audio.connecttoFS(*fileSystem, SOFT_BELL_FILE);
+    audio.connecttoFS(*fileSystem, TRIGGER_AUDIO_FILE);
 }
 
 // Sends a UDP packet with payload "GRZFML" to vocabula.de:41234
@@ -260,7 +260,7 @@ void loop()
         if (now - lastHeartbeat >= HEARTBEAT_INTERVAL || lastHeartbeat == 0) {
             netLog("Playing heartbeat");
             audio.setVolume(HEARTBEAT_VOLUME);
-            audio.connecttoFS(*fileSystem, HEARTBEAT_FILE);
+            audio.connecttoFS(*fileSystem, HEARTBEAT_AUDIO_FILE);
             lastHeartbeat = now;
         }
     }
