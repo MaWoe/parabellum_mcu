@@ -11,6 +11,8 @@
 #include <WiFiUdp.h>
 
 constexpr uint32_t LOOP_TASK_STACK_SIZE = 16384; // Stack size for the loop task
+constexpr auto LOG_HOST = "192.168.0.95"; // IP of your log receiver (run: nc -ulk 5514)
+constexpr uint16_t LOG_PORT = 5514;
 constexpr auto HEARTBEAT_FILE = "/heartbeat_silent.mp3";
 constexpr auto SOFT_BELL_FILE = "/soft_bell_short.mp3";
 constexpr int HEARTBEAT_VOLUME = 10; // Volume for heartbeat playback
@@ -23,6 +25,26 @@ SET_LOOP_TASK_STACK_SIZE(LOOP_TASK_STACK_SIZE); // Set the stack size for the lo
 
 fs::FS *fileSystem;
 Audio audio;
+static WiFiUDP logUdp;
+
+void netLog(const char *msg) {
+    Serial.println(msg);
+    IPAddress logIP;
+    logIP.fromString(LOG_HOST);
+    logUdp.beginPacket(logIP, LOG_PORT);
+    logUdp.write((const uint8_t *)msg, strlen(msg));
+    logUdp.write((const uint8_t *)"\n", 1);
+    logUdp.endPacket();
+}
+
+void netLogf(const char *fmt, ...) {
+    char buf[256];
+    va_list args;
+    va_start(args, fmt);
+    vsnprintf(buf, sizeof(buf), fmt, args);
+    va_end(args);
+    netLog(buf);
+}
 
 void playTriggerAudio()
 {
@@ -111,8 +133,8 @@ void setup()
         delay(500);
         Serial.print(".");
     }
-    Serial.println("\nWiFi connected. IP address: ");
-    Serial.println(WiFi.localIP());
+    Serial.println("\nWiFi connected. IP: " + WiFi.localIP().toString());
+    // Network logging is ready from this point
 
     // OTA setup
     ArduinoOTA.setHostname("parabellum-mcu");
@@ -135,15 +157,15 @@ void setup()
     // Initialize SPIFFS
     if (!doInitializeFS(SPIFFS))
     {
-        Serial.println("FS init failed, halting.");
+        netLog("FS init failed, halting.");
         fail();
     }
 
     // Setup trigger pin with internal pulldown
     pinMode(TRIGGER_PIN, INPUT_PULLDOWN);
-    Serial.printf("Trigger pin %d configured\n", TRIGGER_PIN);
+    netLogf("Trigger pin %d configured", TRIGGER_PIN);
 
-    Serial.println("Audio system initialized - waiting for trigger");
+    netLog("Audio system initialized - waiting for trigger");
     audio.setPinout(36, 35, 37); // BCLK, LRC, DOUT
     audio.setVolume(10);         // Set volume (0-21)
 }
@@ -171,15 +193,11 @@ void loop()
         triggerHighStart = 0;
     }
 
-    // Log wasTriggered and lastHeartbeat every second
+    // Log state every second
     static unsigned long lastLogTime = 0;
     if (now - lastLogTime >= 1000) {
-        Serial.print("wasTriggered: ");
-        Serial.print(wasTriggered);
-        Serial.print(", isTriggered: ");
-        Serial.print(isTriggered);
-        Serial.print(", lastHeartbeat: ");
-        Serial.println(lastHeartbeat);
+        netLogf("wasTriggered: %d, isTriggered: %d, lastHeartbeat: %lu",
+                (int)wasTriggered, (int)isTriggered, lastHeartbeat);
         lastLogTime = now;
     }
 
@@ -189,14 +207,14 @@ void loop()
         // Instantly restart playback if the trigger
         // was not pressed last loop, but is pressed now, and audio is playing.
         if (isTriggered && !wasTriggered) {
-            Serial.println("Trigger re-pressed during playback - restarting audio");
+            netLog("Trigger re-pressed during playback - restarting audio");
             playTriggerAudio();
 
         }
     } else {
         // If not playing, start playback on trigger
         if (isTriggered) {
-            Serial.println("Trigger detected - starting audio playback");
+            netLog("Trigger detected - starting audio playback");
             playTriggerAudio();
             sendUdpPacket();
         }
@@ -206,7 +224,7 @@ void loop()
     if (!audio.isRunning()) {
         unsigned long now = millis();
         if (now - lastHeartbeat >= HEARTBEAT_INTERVAL || lastHeartbeat == 0) {
-            Serial.println("Playing heartbeat.mp3");
+            netLog("Playing heartbeat");
             audio.setVolume(HEARTBEAT_VOLUME);
             audio.connecttoFS(*fileSystem, HEARTBEAT_FILE);
             lastHeartbeat = now;
