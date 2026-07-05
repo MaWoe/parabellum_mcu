@@ -9,10 +9,12 @@
 #include <SD.h>
 #include <Audio.h>
 #include <WiFiUdp.h>
+#include <time.h>
 
 constexpr uint32_t LOOP_TASK_STACK_SIZE = 16384; // Stack size for the loop task
 constexpr auto LOG_HOST = "192.168.0.95"; // IP of your log receiver (run: nc -ulk 5514)
 constexpr uint16_t LOG_PORT = 5514;
+constexpr auto TIMEZONE_TZ = "CET-1CEST,M3.5.0/2,M10.5.0/3"; // Europe/Berlin (with DST)
 constexpr auto HEARTBEAT_FILE = "/heartbeat_silent.mp3";
 constexpr auto SOFT_BELL_FILE = "/soft_bell_short.mp3";
 constexpr int HEARTBEAT_VOLUME = 10; // Volume for heartbeat playback
@@ -30,6 +32,14 @@ static WiFiUDP logUdp;
 static IPAddress logIP;
 static bool logIPInitialized = false;
 
+bool getCurrentDateTime(char *out, size_t outSize) {
+    struct tm timeInfo;
+    if (!getLocalTime(&timeInfo, 5)) {
+        return false;
+    }
+    return strftime(out, outSize, "%Y-%m-%d %H:%M:%S", &timeInfo) > 0;
+}
+
 /**
  * On the log host use:
  * nc -ulk 5514
@@ -41,8 +51,17 @@ void netLog(const char *msg) {
         logIP.fromString(LOG_HOST);
         logIPInitialized = true;
     }
+
+    char timestamp[32];
+    char udpLine[320];
+    if (getCurrentDateTime(timestamp, sizeof(timestamp))) {
+        snprintf(udpLine, sizeof(udpLine), "[%s] %s", timestamp, msg);
+    } else {
+        snprintf(udpLine, sizeof(udpLine), "[millis:%lu] %s", millis(), msg);
+    }
+
     logUdp.beginPacket(logIP, LOG_PORT);
-    logUdp.write((const uint8_t *)msg, strlen(msg));
+    logUdp.write((const uint8_t *)udpLine, strlen(udpLine));
     logUdp.write((const uint8_t *)"\n", 1);
     logUdp.endPacket();
 }
@@ -145,6 +164,11 @@ void setup()
     }
     Serial.println("\nWiFi connected. IP: " + WiFi.localIP().toString());
     // Network logging is ready from this point
+
+    configTime(0, 0, "pool.ntp.org", "time.nist.gov");
+    setenv("TZ", TIMEZONE_TZ, 1);
+    tzset();
+    netLog("NTP synchronization started (TZ: Europe/Berlin)");
 
     // OTA setup
     ArduinoOTA.setHostname("parabellum-mcu");
