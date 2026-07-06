@@ -17,10 +17,30 @@ constexpr uint16_t LOG_PORT = 5514;
 constexpr auto TIMEZONE_TZ = "CET-1CEST,M3.5.0/2,M10.5.0/3"; // Europe/Berlin (with DST)
 constexpr auto HEARTBEAT_AUDIO_FILE = "/heartbeat_silent.mp3";
 constexpr auto TRIGGER_AUDIO_FILE = "/soft_bell_short.mp3";
+
+struct DateOverride {
+    const char *date; // "MM-DD"
+    const char *file; // SPIFFS path, e.g. "/happy.mp3"
+};
+
+static const DateOverride DATE_OVERRIDES[] = {
+    {"07-05", "/jingle_bells.mp3"},
+    {"06-15", "/happy.mp3"},
+    {"07-02", "/happy.mp3"},
+    {"07-07", "/happy.mp3"},
+    {"09-07", "/happy.mp3"},
+    {"12-24", "/jingle_bells.mp3"},
+    {"12-25", "/jingle_bells.mp3"},
+    {"12-26", "/jingle_bells.mp3"},
+
+    // {"09-17", "/star_wars.mp3"},
+};
+static const size_t DATE_OVERRIDES_COUNT = sizeof(DATE_OVERRIDES) / sizeof(DATE_OVERRIDES[0]);
 constexpr int HEARTBEAT_VOLUME = 10; // Volume for heartbeat playback
 constexpr int TRIGGER_VOLUME = 15;   // Volume for trigger playback
 constexpr int TRIGGER_PIN = 2;             // GPIO pin to trigger audio playback
 const unsigned long HEARTBEAT_INTERVAL = 10UL * 60UL * 1000UL; // 10 minutes in ms
+const unsigned long CONTINUOUS_LOG_INTERVAL = 5000UL; // 5 second in ms
 constexpr int TRIGGER_HIGH_LATENCY = 250; // ms to wait before considering the trigger as "high"
 
 SET_LOOP_TASK_STACK_SIZE(LOOP_TASK_STACK_SIZE); // Set the stack size for the loop task
@@ -75,10 +95,30 @@ void netLogf(const char *fmt, ...) {
     netLog(buf);
 }
 
+const char *getTriggerAudioFile()
+{
+    if (DATE_OVERRIDES_COUNT == 0) {
+        return TRIGGER_AUDIO_FILE;
+    }
+    struct tm timeInfo;
+    if (!getLocalTime(&timeInfo, 5)) {
+        return TRIGGER_AUDIO_FILE;
+    }
+    char today[6]; // "MM-DD"
+    snprintf(today, sizeof(today), "%02d-%02d", timeInfo.tm_mon + 1, timeInfo.tm_mday);
+    for (size_t i = 0; i < DATE_OVERRIDES_COUNT; i++) {
+        if (strcmp(DATE_OVERRIDES[i].date, today) == 0) {
+            netLogf("Date override active: %s -> %s", today, DATE_OVERRIDES[i].file);
+            return DATE_OVERRIDES[i].file;
+        }
+    }
+    return TRIGGER_AUDIO_FILE;
+}
+
 void playTriggerAudio()
 {
     audio.setVolume(TRIGGER_VOLUME);
-    audio.connecttoFS(*fileSystem, TRIGGER_AUDIO_FILE);
+    audio.connecttoFS(*fileSystem, getTriggerAudioFile());
 }
 
 // Sends a UDP packet with payload "GRZFML" to vocabula.de:41234
@@ -229,7 +269,7 @@ void loop()
 
     // Log state every second
     static unsigned long lastLogTime = 0;
-    if (now - lastLogTime >= 1000) {
+    if (now - lastLogTime >= CONTINUOUS_LOG_INTERVAL) {
         netLogf("wasTriggered: %d, isTriggered: %d, lastHeartbeat: %lu",
                 (int)wasTriggered, (int)isTriggered, lastHeartbeat);
         lastLogTime = now;
