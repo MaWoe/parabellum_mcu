@@ -27,12 +27,26 @@ void netLog(const char *msg) {
         logIPInitialized = true;
     }
 
+    unsigned long uptimeMillis = millis();
+    unsigned long uptimeMinutes = uptimeMillis / 60000UL;
+    unsigned long uptimeDays = uptimeMinutes / (24UL * 60UL);
+    unsigned long uptimeHours = (uptimeMinutes / 60UL) % 24UL;
+    unsigned long uptimeRemainingMinutes = uptimeMinutes % 60UL;
+
     char timestamp[32];
     char udpLine[320];
     if (getCurrentDateTime(timestamp, sizeof(timestamp))) {
-        snprintf(udpLine, sizeof(udpLine), "[%s] %s", timestamp, msg);
+            snprintf(udpLine, sizeof(udpLine), "[%s] [uptime: %lud %02luh %02lum] %s",
+            timestamp,
+            uptimeDays, uptimeHours, uptimeRemainingMinutes,
+            msg
+        );
     } else {
-        snprintf(udpLine, sizeof(udpLine), "[millis:%lu] %s", millis(), msg);
+            snprintf(udpLine, sizeof(udpLine), "[millis:%lu] [uptime: %lud %02luh %02lum] %s",
+            uptimeMillis,
+            uptimeDays, uptimeHours, uptimeRemainingMinutes,
+            msg
+        );
     }
 
     logUdp.beginPacket(logIP, LOG_PORT);
